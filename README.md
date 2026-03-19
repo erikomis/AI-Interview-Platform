@@ -288,6 +288,34 @@ projeto/
 
 ---
 
+## Repositórios
+
+Este projeto é um monorepo que utiliza **git submodules**. Cada serviço tem seu próprio repositório:
+
+- **Backend** → [AI-Interview-Platform-backend](https://github.com/erikomis/AI-Interview-Platform-backend)
+- **Frontend** → [AI-Interview-Platform-frontend](https://github.com/erikomis/AI-Interview-Platform-frontend)
+- **Vision** → [AI-Interview-Platform-vision](https://github.com/erikomis/AI-Interview-Platform-vision)
+
+### Clonar o projeto completo
+
+```bash
+git clone --recurse-submodules git@github.com:erikomis/AI-Interview-Platform.git
+```
+
+Se já clonou sem os submodules:
+
+```bash
+git submodule update --init --recursive
+```
+
+### Atualizar submodules para o commit mais recente
+
+```bash
+git submodule update --remote --merge
+```
+
+---
+
 ## Como Executar
 
 ### Pré-requisitos
