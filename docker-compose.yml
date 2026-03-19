@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - '8080:3000'
+    environment:
+      - NODE_ENV=development
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/interviews
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - WHISPER_API_URL=http://whisper:9000
+      - TTS_API_URL=http://coqui-tts-pt:5002
+      - TTS_EN_API_URL=http://coqui-tts-en:5002
+      # Mail (optional — logs to console if not set)
+      - MAIL_HOST=${MAIL_HOST:-}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USER=${MAIL_USER:-}
+      - MAIL_PASS=${MAIL_PASS:-}
+      - MAIL_FROM=${MAIL_FROM:-noreply@aiinterview.app}
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - CORS_ORIGIN=http://localhost:3000
+    env_file:
+      - ./backend/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - redis
+      - postgres
+      - coqui-tts-pt
+      - coqui-tts-en
+    volumes:
+      - ./backend/src:/app/src
+    networks:
+      - interview-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+        - NEXT_PUBLIC_WS_URL=http://localhost:8080
+    ports:
+      - '3000:3001'
+    environment:
+      - NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+      - NEXT_PUBLIC_WS_URL=http://localhost:8080
+      - BACKEND_URL=http://api:3000
+    depends_on:
+      - api
+    networks:
+      - interview-network
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - '5432:5432'
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=interviews
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - interview-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    command: redis-server --appendonly yes --appendfsync everysec
+    volumes:
+      - redis_data:/data
+    networks:
+      - interview-network
+
+  vision:
+    build:
+      context: ./vision
+      dockerfile: Dockerfile
+    ports:
+      - '8002:8001'
+    networks:
+      - interview-network
+
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    ports:
+      - '9001:9000'
+    environment:
+      - ASR_MODEL=base
+    networks:
+      - interview-network
+
+  coqui-tts-pt:
+    image: ghcr.io/coqui-ai/tts-cpu
+    platform: linux/amd64
+    entrypoint: tts-server
+    ports:
+      - '5002:5002'
+    command: >
+      --model_name "tts_models/pt/cv/vits"
+      --port 5002
+    volumes:
+      - tts_models_pt:/root/.local/share/tts
+    networks:
+      - interview-network
+
+  coqui-tts-en:
+    image: ghcr.io/coqui-ai/tts-cpu
+    platform: linux/amd64
+    entrypoint: tts-server
+    ports:
+      - '5003:5002'
+    command: >
+      --model_name "tts_models/en/ljspeech/vits"
+      --port 5002
+    volumes:
+      - tts_models_en:/root/.local/share/tts
+    networks:
+      - interview-network
+
+networks:
+  interview-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  tts_models_pt:
+  tts_models_en:

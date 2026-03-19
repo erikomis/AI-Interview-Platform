@@ -1,0 +1,12 @@
+[submodule "backend"]
+	path = backend
+	url = git@github-erikomis:erikomis/AI-Interview-Platform-backend.git
+	branch = main
+[submodule "frontend"]
+	path = frontend
+	url = git@github-erikomis:erikomis/AI-Interview-Platform-frontend.git
+	branch = main
+[submodule "vision"]
+	path = vision
+	url = git@github-erikomis:erikomis/AI-Interview-Platform-vision.git
+	branch = main
